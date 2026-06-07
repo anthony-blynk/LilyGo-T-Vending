@@ -20,10 +20,10 @@
 
 ModbusMaster sensorNode;
 
-#define BLYNK_TEMPLATE_ID  "<your template>"
-#define BLYNK_AUTH_TOKEN   "<your token>"
+#define BLYNK_TEMPLATE_ID  "TMPL4GQQAzx08"
+#define BLYNK_AUTH_TOKEN   "NrEsQx97BPbzVHXS1xi0TVcB2bhdOS42"
 
-#define FIRMWARE_VERSION    "1.1.1"
+#define FIRMWARE_VERSION    "1.3.0"
 #define FIRMWARE_BUILD_DATE __DATE__ " " __TIME__
 
 // Blynk firmware identification tag — embedded in the binary so Blynk.Air
@@ -93,13 +93,16 @@ void log(String info) {
 
 void setup() {
     AtomS3.begin(false);
-    Serial.println(">>ATOM DTU NB  FW:" FIRMWARE_VERSION "  Built:" FIRMWARE_BUILD_DATE);
+    Serial.println("\n>>ATOM DTU NB  FW:" FIRMWARE_VERSION "  Built:" FIRMWARE_BUILD_DATE);
     pinMode(ATOM_DTU_SIM7028_EN, OUTPUT);
     digitalWrite(ATOM_DTU_SIM7028_EN, HIGH);
     SerialAT.begin(SIM7028_BAUDRATE, SERIAL_8N1, ATOM_DTU_SIM7028_RX,
                    ATOM_DTU_SIM7028_TX);
+    delay(3000); // wait for SIM7028 to finish booting before first AT command
+    modem.init(); // disable echo so TinyGSM can parse responses correctly
+    log("SIM7028 info: " + modem.getModemInfo());
+    log("SIM7028 FW:   " + modem.getModemRevision());
     nbConnect();
-    log("SIM7028: " + modem.getModemInfo());
     mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
     mqttClient.setKeepAlive(300);    // 300 s — NB-IoT needs long keepalive
     mqttClient.setSocketTimeout(30); // 30 s socket timeout to handle cellular latency spikes
@@ -153,6 +156,12 @@ void mqttCallback(char *topic, byte *payload, unsigned int len) {
     if (strcmp(topic, "downlink/ping") == 0) {
         log("PING received — PUBACK sent automatically");
         return;
+    }
+
+    if (strcmp(topic, "downlink/reboot") == 0) {
+        log("Reboot requested via Blynk — restarting...");
+        delay(500);
+        ESP.restart();
     }
 
     if (strcmp(topic, BLYNK_RELAY_TOPIC) == 0) {
@@ -215,6 +224,7 @@ bool mqttConnect(void) {
 
     mqttClient.subscribe(BLYNK_OTA_TOPIC);
     mqttClient.subscribe(BLYNK_RELAY_TOPIC);
+    mqttClient.subscribe("downlink/reboot");
     mqttClient.subscribe("downlink/ping", 1); // QoS 1 — broker expects PUBACK, sent automatically by PubSubClient
     return mqttClient.connected();
 }
@@ -293,6 +303,7 @@ void resetModem() {
     digitalWrite(ATOM_DTU_SIM7028_EN, HIGH); // restore power
     delay(5000); // SIM7028 needs ~3-5 s to boot
     SerialAT.begin(SIM7028_BAUDRATE, SERIAL_8N1, ATOM_DTU_SIM7028_RX, ATOM_DTU_SIM7028_TX);
+    modem.init();
     nbConnect();
 }
 
