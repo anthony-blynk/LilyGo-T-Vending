@@ -13,10 +13,10 @@
 ModbusMaster sensorNode;
 
 #define WIFI_SSID "BT-P2CKZW"
-#define WIFI_PASS "nFm6T3M9knXaTN"
+#define WIFI_PASS "xxxx"
 
 #define BLYNK_TEMPLATE_ID  "TMPL4GQQAzx08"
-#define BLYNK_AUTH_TOKEN   "M7q-VgyYY7Lpze1fNh80IlLJj0OCWkC4"
+#define BLYNK_AUTH_TOKEN   "xxxx"
 
 #define FIRMWARE_VERSION    "1.3.0"
 #define FIRMWARE_BUILD_DATE __DATE__ " " __TIME__
